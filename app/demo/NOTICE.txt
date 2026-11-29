@@ -1,0 +1,37 @@
+Eliac 公开示例：来源与许可
+
+1. 17 份课件（共 514 页）和 final-exam-2021.pdf
+   作者：Jim Hefferon，《Linear Algebra》配套课件与 2021 年春季期末考试（含答案）
+   来源：https://hefferon.net/linearalgebra/teaching.html
+   许可：Creative Commons Attribution-ShareAlike 3.0 United States（CC BY-SA 3.0 US）
+         https://creativecommons.org/licenses/by-sa/3.0/us/
+   许可说明：https://hefferon.net/source.html
+   课件文件：
+     solving-linear-systems.pdf、linear-geometry.pdf、reduced-echelon-form.pdf、
+     vector-spaces.pdf、linear-independence.pdf、basis-and-dimension.pdf、
+     isomorphisms.pdf、homomorphisms.pdf、computing-linear-maps.pdf、
+     matrix-operations.pdf、change-of-basis.pdf、projection.pdf、
+     determinants.pdf、geometry-of-determinants.pdf、laplace-expansion.pdf、
+     complex-vector-spaces.pdf、similarity.pdf
+   PDF 随本扩展一起提供（app/demo/ 目录），由阅读页读取显示。
+   改动：
+   - 所有文件都改了文件名。
+   - computing-linear-maps.pdf 删除了第 30 页一张来源不明的照片，并重新保存了文件；
+     文字和公式没有改动。
+   - 其余 PDF 的内容没有改动。
+   - 没有收录《Angles and Eigenvectors》：它的内容与 similarity.pdf 重复。
+
+2. 论文（PDF 不在本仓库，由浏览器直接从 arXiv 读取：https://arxiv.org/pdf/2611.26111v1）
+   《Physics-Informed Deep Learning for Shear Wave Speed Estimation in MR Elastography》
+   作者：S. Martin, J. Schattenfroh, P. Schuenke, F. F. Zimmermann, I. Sack, C. Kolbitsch, A. Kofler
+   来源：https://arxiv.org/abs/2611.26111v1
+   许可：CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+   改动：
+   - PDF 没有改动。
+   - 抽取的文字、速读卡片、中文导读和术语表由 Eliac 项目整理。
+
+3. Eliac 根据第 1 项材料整理的文字、导图、考点、关键词、预置问答和题目分析
+   （app/backend/demo-subject.mjs、app/backend/demo-questions.mjs 和 app/app.js 中的相关示例内容）
+   按 CC BY-SA 3.0 US 提供。该许可不适用于 Eliac 的程序代码。
+
+原作者没有参与 Eliac，也不代表认可本项目。

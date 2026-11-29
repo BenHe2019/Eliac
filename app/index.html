@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eliac · 陪你一页页读懂课件</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/">Eliac</a>
+  <span class="spacer"></span>
+  <a id="kb-link" class="kb-link" href="#/kb">📚 学习信息库</a>
+  <button id="ai-settings-btn" class="topbar-btn" type="button">AI 设置</button>
+</header>
+
+<nav id="demo-guide" class="demo-guide" hidden aria-label="示例走一遍">
+  <span class="dg-title">示例走一遍</span>
+  <ol id="demo-guide-steps" class="dg-steps"></ol>
+  <button id="demo-guide-close" class="dg-close" type="button" aria-label="收起引导" title="收起引导（书架上点「示例引导」可以再打开）">×</button>
+</nav>
+
+<main id="app-main">
+  <section id="view-shelf" class="view view-shelf">
+    <div class="shelf-head">
+      <div>
+        <h1>我的书架</h1>
+        <p class="shelf-sub">每个科目是一格书架：素材、导图、阅读进度都在里面。</p>
+      </div>
+      <div class="shelf-actions">
+        <button id="guide-reopen" class="ghost" type="button" hidden>示例引导</button>
+        <button id="shelf-import-open" class="ghost" type="button">导入素材</button>
+        <button id="new-subject-btn" type="button">＋ 新建科目</button>
+      </div>
+    </div>
+    <div id="shelf-grid" class="shelf-grid"></div>
+  </section>
+
+  <section id="view-subject" class="view view-subject" hidden>
+    <div class="page-head">
+      <a href="#/" class="back-link">← 书架</a>
+      <div class="page-head-title">
+        <h1 id="subject-title"></h1>
+        <button id="subject-rename" class="ghost small" type="button" hidden>改名</button>
+        <button id="subject-delete" class="ghost small" type="button" hidden>删除科目</button>
+      </div>
+      <button id="subject-notes" class="ghost" type="button" hidden>📝 笔记</button>
+      <button id="import-open" type="button">导入素材</button>
+    </div>
+    <div id="subject-readonly-note" class="readonly-note" hidden>示例科目只读：可以看素材和导图，不能导入、改名或移动素材。</div>
+    <div id="subject-credit" class="source-credit" hidden></div>
+
+    <div class="subject-grid">
+      <section class="subject-block materials-block" aria-label="素材">
+        <div class="block-head">
+          <h2>素材</h2>
+          <span id="subject-material-count" class="block-count"></span>
+        </div>
+        <div id="material-groups" class="material-groups"></div>
+      </section>
+
+      <section class="subject-block outline-block" aria-label="学习导图">
+        <div class="block-head">
+          <h2>学习导图</h2>
+          <button id="back-to-outline" class="link-btn" type="button" hidden>← 返回导图</button>
+          <button id="open-exam-scope" class="ghost small exam-entry" type="button" aria-pressed="false" hidden>考试范围</button>
+          <button id="open-exam-questions" class="ghost small exam-entry" type="button" aria-pressed="false">真题重点</button>
+          <label id="only-exam-wrap" class="switch" title="只显示有考点的节点及其上级">
+            <input type="checkbox" id="only-exam"> 只看考点
+          </label>
+        </div>
+        <div id="outline-tree" class="outline-tree"></div>
+        <div id="exam-scope" class="exam-scope" hidden></div>
+        <div id="exam-questions" class="exam-questions" hidden>
+          <label for="eq-input" class="eq-label">历年真题（一行一题，可直接粘贴整份试卷的题干）</label>
+          <textarea id="eq-input" rows="6" placeholder="例如：&#10;（10 分）设 A = [[2,1],[0,3]]，求 A 的特征值与特征向量。&#10;（8 分）已知 det A = 0，说明 A 不可逆。"></textarea>
+          <div class="eq-actions">
+            <span id="eq-count" class="hint"></span>
+            <button id="eq-archive" class="ghost small" type="button" disabled>考前重点档案</button>
+            <button id="eq-analyze" class="small" type="button">分析考题重点</button>
+          </div>
+          <p id="eq-status" class="hint" role="status" aria-live="polite"></p>
+          <div id="eq-result" class="eq-result"></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section id="view-kb" class="view view-kb" hidden>
+    <div class="shelf-head">
+      <div>
+        <h1>学习信息库</h1>
+        <p class="shelf-sub">跨科目的长期收藏：公式、定义、术语、问答。回答和关键词上点 ☆ 就会收进来，也可以自己添加；存在这个浏览器里。</p>
+      </div>
+      <div class="shelf-actions">
+        <button id="kb-export" class="ghost" type="button">下载 .md</button>
+        <button id="kb-add" type="button">＋ 添加</button>
+      </div>
+    </div>
+    <div class="kb-tools">
+      <input id="kb-search" type="search" placeholder="搜索标题、内容、科目…" aria-label="搜索学习信息库">
+      <div id="kb-kinds" class="kb-kinds" role="group" aria-label="按类型筛选"></div>
+      <select id="kb-subject" aria-label="按科目筛选"></select>
+    </div>
+    <form id="kb-form" class="kb-form" hidden>
+      <div class="kb-form-row">
+        <select id="kb-form-kind" aria-label="类型"></select>
+        <input id="kb-form-title" type="text" maxlength="200" placeholder="标题，例如：二维傅里叶变换" required aria-label="标题">
+        <input id="kb-form-zh" type="text" maxlength="120" placeholder="中文 / 英文对应（可选）" aria-label="对应译名">
+      </div>
+      <textarea id="kb-form-body" rows="5" maxlength="6000" placeholder="内容。公式用 $...$ 或 $$...$$ 写 LaTeX，例如 $F(u,v)=\iint f(x,y)e^{-j2\pi(ux+vy)}dxdy$"></textarea>
+      <div class="dialog-actions">
+        <button type="button" id="kb-form-cancel" class="ghost">取消</button>
+        <button type="submit" id="kb-form-save">保存</button>
+      </div>
+    </form>
+    <p id="kb-empty" class="hint kb-empty" hidden></p>
+    <div id="kb-list" class="kb-list"></div>
+  </section>
+
+  <section id="view-read" class="view view-read" hidden>
+    <div class="read-head">
+      <a id="read-back" href="#/" class="back-link">← 科目</a>
+      <div class="read-head-title">
+        <h1 id="read-title">素材</h1>
+      </div>
+      <div class="read-pager">
+        <button id="prev-page" type="button">← 上一页</button>
+        <span id="page-label" class="page-label">–</span>
+        <button id="next-page" type="button">下一页 →</button>
+      </div>
+      <div class="read-tools">
+        <button id="view-toggle" type="button">导图视图</button>
+        <button id="shot-btn" type="button" aria-pressed="false" title="在课件上拖出一个矩形，截成图片送进碎片收集箱">✂ 框选截图</button>
+        <button id="star-page" class="star-btn" type="button" aria-pressed="false" title="标成重点页，会记进笔记">☆ 标重点</button>
+        <button id="explain-btn" type="button">本页详解</button>
+      </div>
+    </div>
+
+    <div class="read-body">
+      <details id="paper-index" class="paper-index" hidden open>
+        <summary>文献目录</summary>
+        <ul id="paper-index-list" class="paper-index-list"></ul>
+      </details>
+      <div class="read-main">
+        <div class="page-stage">
+          <div id="page-view">
+            <canvas id="pdf-canvas" hidden></canvas>
+            <article id="page-text" class="page-text"></article>
+          </div>
+          <div id="mindmap-stage" class="mindmap-stage" hidden>
+            <svg id="mindmap-svg"></svg>
+            <p id="mindmap-hint" class="hint" hidden></p>
+          </div>
+        </div>
+        <div id="read-credit" class="source-credit" hidden></div>
+        <section id="page-glossary" class="page-glossary" aria-label="关键词整理">
+          <div class="glossary-head">
+            <h2>关键词整理</h2>
+            <span id="glossary-status" class="glossary-status"></span>
+          </div>
+          <p class="glossary-sub">读这一页之前该懂的英文词汇和专业术语，自动整理，不用问。</p>
+          <div id="glossary-list" class="glossary-list"></div>
+        </section>
+      </div>
+
+      <aside id="ask-panel" class="ask-panel" aria-label="问这一页">
+        <div class="ask-panel-head">
+          <div id="side-tabs" class="side-tabs" role="tablist" aria-label="右侧面板" hidden>
+            <button id="side-tab-summary" class="tab active" type="button" role="tab" aria-selected="true">AI 总结</button>
+            <button id="side-tab-ask" class="tab" type="button" role="tab" aria-selected="false">问这一页</button>
+          </div>
+          <h2>问这一页</h2>
+          <button id="ask-close" class="ask-close" type="button" aria-label="关闭面板">×</button>
+        </div>
+        <section id="paper-summary" class="paper-summary" aria-label="AI 结构化总结" hidden></section>
+        <div id="ask-log" class="ask-log" aria-live="polite"></div>
+        <form id="ask-form" class="ask-form">
+          <textarea id="ask-input" rows="3" placeholder="关于这一页，卡在哪里？"></textarea>
+          <div class="ask-actions">
+            <button id="ask-model" class="ask-model" type="button" title="提问和整理都用这个模型，点这里修改"></button>
+            <button type="submit" id="ask-btn">提问</button>
+          </div>
+        </form>
+        <section id="frag-box" class="frag-box" aria-label="碎片收集箱">
+          <div class="frag-head">
+            <h2>碎片收集箱 <span id="frag-count" class="frag-count">0</span></h2>
+            <button id="frag-compose" class="small" type="button" disabled title="把收集的截图、回答和随手记整理成一篇 Markdown 笔记">整理成笔记</button>
+          </div>
+          <p id="frag-empty" class="hint frag-empty">截图（上方「✂ 框选截图」）、AI 回答（回答右下「＋收集」）、随手记都能丢进来。</p>
+          <ul id="frag-list" class="frag-list"></ul>
+          <form id="frag-note-form" class="frag-note-form">
+            <input id="frag-note-input" type="text" maxlength="1000" placeholder="随手记一句，记在当前页" aria-label="随手记">
+            <button type="submit" class="small ghost">记下</button>
+          </form>
+        </section>
+      </aside>
+    </div>
+    <div id="ask-backdrop" class="ask-backdrop" hidden></div>
+    <button id="ask-fab" class="ask-fab" type="button" aria-label="问这一页">问这一页</button>
+  </section>
+</main>
+
+<div id="exam-popover" class="exam-popover" hidden role="dialog" aria-label="考点证据"></div>
+
+<dialog id="import-dialog" class="import-dialog" aria-labelledby="import-title">
+  <form id="import-form">
+    <h2 id="import-title">导入素材</h2>
+
+    <div class="field">
+      <label for="material-input">文件（PDF / PPTX，可多选）</label>
+      <input type="file" id="material-input" multiple
+        accept="application/pdf,.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation">
+      <p id="import-file-info" class="hint">未选择文件。只想粘贴文字时，选「考试素材」并填写下面的文本框。</p>
+    </div>
+
+    <div class="field">
+      <label for="subject-select-input">科目</label>
+      <select id="subject-select-input"></select>
+      <input id="subject-new-name" type="text" maxlength="100" placeholder="新科目名称" hidden>
+    </div>
+
+    <fieldset class="field kind-field">
+      <legend>类型</legend>
+      <label><input type="radio" name="kind" value="learn" checked> 学习素材</label>
+      <label><input type="radio" name="kind" value="exam"> 考试素材</label>
+      <label><input type="radio" name="kind" value="paper"> 文献</label>
+    </fieldset>
+
+    <div class="field" id="range-field">
+      <p id="range-hint" class="hint"></p>
+    </div>
+
+    <div class="field" id="paste-field" hidden>
+      <label for="paste-text">或者直接粘贴文字</label>
+      <textarea id="paste-text" rows="4" placeholder="考试范围常常是老师发的一段话，整段当作第 1 页"></textarea>
+    </div>
+
+    <p id="import-error" class="hint error" hidden></p>
+
+    <div class="dialog-actions">
+      <button type="button" id="import-cancel" class="ghost">取消</button>
+      <button type="submit" id="import-start">开始导入</button>
+    </div>
+    <div id="import-progress" class="hint" role="status" aria-live="polite"></div>
+  </form>
+</dialog>
+
+<dialog id="delete-subject-dialog" class="mini-dialog" aria-labelledby="delete-subject-title">
+  <form id="delete-subject-form">
+    <h2 id="delete-subject-title">删除科目</h2>
+    <p id="delete-subject-note" class="hint"></p>
+    <div class="dialog-actions">
+      <button type="button" id="delete-subject-cancel" class="ghost">取消</button>
+      <button type="submit" id="delete-subject-confirm">删除</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="notes-dialog" class="notes-dialog" aria-labelledby="notes-title">
+  <div class="notes-head">
+    <h2 id="notes-title">学习笔记</h2>
+    <div class="notes-actions">
+      <button id="notes-ai" class="small" type="button" title="把重点页和收集箱里的截图、回答、随手记交给 AI，按知识点整理成一篇复习笔记">✨ AI 整理</button>
+      <button id="notes-copy" class="ghost small" type="button">复制 Markdown</button>
+      <button id="notes-download" class="ghost small" type="button">下载 .md</button>
+      <button id="notes-obsidian" class="ghost small obsidian-btn" type="button" title="直接在本机 Obsidian 里生成这篇笔记（同名覆盖成最新）">发送到 Obsidian</button>
+      <button id="notes-obsidian-set" class="ghost small obsidian-set" type="button" title="改 Obsidian 仓库名 / 文件夹" aria-label="Obsidian 设置">⚙</button>
+      <button id="notes-close" class="ghost small" type="button">关闭</button>
+    </div>
+  </div>
+  <p class="hint notes-hint">只记你标过 ⭐ 的重点页和送进收集箱的内容；回答上的 ☆ 收进的是「学习信息库」。笔记存在这个浏览器里。</p>
+  <div class="ob-layout">
+    <nav id="notes-outline" class="ob-outline" aria-label="大纲"></nav>
+    <article id="notes-body" class="notes-body ob-note"></article>
+  </div>
+</dialog>
+
+<dialog id="new-subject-dialog" class="mini-dialog" aria-labelledby="new-subject-title">
+  <form id="new-subject-form">
+    <h2 id="new-subject-title">新建科目</h2>
+    <label for="new-subject-name">科目名</label>
+    <input id="new-subject-name" type="text" maxlength="100" placeholder="例如：矢量分析" required>
+    <div class="dialog-actions">
+      <button type="button" id="new-subject-cancel" class="ghost">取消</button>
+      <button type="submit">创建</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="ai-dialog" class="mini-dialog ai-dialog" aria-labelledby="ai-title">
+  <form id="ai-form" novalidate>
+    <h2 id="ai-title">AI 设置</h2>
+    <p class="hint">填你自己的 API。密钥以明文存在这台电脑的 Chrome 里，只发给下面这个接口地址，不会同步，也不会发给 Eliac 的作者。使用 AI 功能时，相关的课件文字会发给这个接口。</p>
+    <label for="ai-preset">服务商</label>
+    <select id="ai-preset"></select>
+    <label for="ai-protocol">接口协议</label>
+    <select id="ai-protocol">
+      <option value="openai">OpenAI 兼容（/chat/completions）</option>
+      <option value="anthropic">Anthropic（/messages）</option>
+    </select>
+    <label for="ai-base">接口地址</label>
+    <input id="ai-base" type="url" spellcheck="false" autocomplete="off" placeholder="https://api.example.com/v1">
+    <label for="ai-key">API Key</label>
+    <input id="ai-key" type="password" spellcheck="false" autocomplete="off" placeholder="本机模型可以留空">
+    <label for="ai-model">模型</label>
+    <div class="ai-model-row">
+      <input id="ai-model" type="text" spellcheck="false" autocomplete="off" list="ai-model-list" placeholder="填模型名，或点右边获取列表">
+      <button id="ai-fetch-models" class="ghost small" type="button">获取模型列表</button>
+    </div>
+    <datalist id="ai-model-list"></datalist>
+    <p id="ai-status" class="hint ai-status" role="status" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button type="button" id="ai-clear" class="ghost">清除设置</button>
+      <button type="button" id="ai-cancel" class="ghost">关闭</button>
+      <button type="button" id="ai-test" class="ghost">测试连接</button>
+      <button type="submit" id="ai-save">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="shot-dialog" class="mini-dialog shot-dialog" aria-labelledby="shot-title">
+  <form id="shot-form">
+    <h2 id="shot-title">截图预览</h2>
+    <p id="shot-source" class="hint"></p>
+    <img id="shot-img" class="shot-img" alt="框选截取的课件片段">
+    <label for="shot-note">附一句批注（可选）</label>
+    <input id="shot-note" type="text" maxlength="200" placeholder="例如：这里的符号考试常考">
+    <div class="dialog-actions">
+      <button type="button" id="shot-cancel" class="ghost">取消</button>
+      <button type="button" id="shot-retry" class="ghost">重新框选</button>
+      <button type="submit" id="shot-send">送入收集箱</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="compose-dialog" class="notes-dialog compose-dialog" aria-labelledby="compose-title">
+  <div class="notes-head">
+    <h2 id="compose-title">整理好的笔记</h2>
+    <div class="notes-actions">
+      <button id="compose-copy" class="ghost small" type="button">复制 Markdown</button>
+      <button id="compose-download" class="ghost small" type="button">导出 .md</button>
+      <button id="compose-obsidian" class="ghost small obsidian-btn" type="button" title="直接在本机 Obsidian 里生成这篇笔记（截图一起带过去）">发送到 Obsidian</button>
+      <button id="compose-obsidian-set" class="ghost small obsidian-set" type="button" title="改 Obsidian 仓库名 / 文件夹" aria-label="Obsidian 设置">⚙</button>
+      <button id="compose-close" class="ghost small" type="button">关闭</button>
+    </div>
+  </div>
+  <p id="compose-hint" class="hint notes-hint"></p>
+  <div class="ob-layout">
+    <nav id="compose-outline" class="ob-outline" aria-label="大纲"></nav>
+    <article id="compose-body" class="notes-body md-reader ob-note"></article>
+  </div>
+</dialog>
+
+<dialog id="obsidian-dialog" class="mini-dialog" aria-labelledby="obsidian-title">
+  <form id="obsidian-form">
+    <h2 id="obsidian-title">连接 Obsidian</h2>
+    <p class="hint">填一次就记住（存在这个浏览器里）。需要本机装了 Obsidian，并且这个仓库已经在 Obsidian 里打开过。</p>
+    <label for="obsidian-vault">仓库（vault）名</label>
+    <input id="obsidian-vault" type="text" maxlength="120" placeholder="Obsidian 左下角显示的仓库名，例如：我的笔记" required>
+    <label for="obsidian-folder">放进哪个文件夹</label>
+    <input id="obsidian-folder" type="text" maxlength="120" placeholder="Eliac（留空就放在仓库根目录）">
+    <div class="dialog-actions">
+      <button type="button" id="obsidian-cancel" class="ghost">取消</button>
+      <button type="submit" id="obsidian-save">保存并发送</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+<div id="bg-tasks" class="bg-tasks" hidden role="status" aria-live="polite" aria-label="后台导入"></div>
+<input id="pdf-reattach" type="file" accept="application/pdf,.pdf" multiple hidden>
+
+<script src="vendor/marked/marked.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="vendor/d3/d3.min.js"></script>
+<script src="vendor/markmap-lib/index.iife.js"></script>
+<script src="vendor/markmap-view/index.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

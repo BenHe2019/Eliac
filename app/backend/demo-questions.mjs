@@ -1,0 +1,220 @@
+// 公开示例的模拟真题、分析结果和关键词：全部提前写好，评委使用时不调用模型、不占额度。
+// 题目由本项目自编；分析和关键词根据 Jim Hefferon《Linear Algebra》课件整理（CC BY-SA 3.0 US，见 web/demo/NOTICE.txt）。
+// 改题目时同步改 web/app.js 的 DEMO_EXAM_QUESTIONS（前端用它预填输入框），两处必须一字不差。
+import { demoPaperCard, demoPaperMaterial } from './demo-subject.mjs';
+
+const SYSTEMS = 'de410000-0000-4000-8000-000000000001';
+const SIMILARITY = 'de410000-0000-4000-8000-000000000017';
+const EXAM = 'de410000-0000-4000-8000-000000000101';
+const node = (n) => `de4a0000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const pages = (material_id, ...list) => list.map((page_no) => ({ material_id, page_no }));
+
+export const DEMO_EXAM_QUESTIONS = [
+  '用高斯消元法解方程组：x + y + z = 6，x + 2y + z = 8，2x + y + z = 9。',
+  '判断方程组 x + y = 2，2x + 2y = 5 有没有解，并说明理由。',
+  '写出方程组 x + y + z = 3，y − z = 1 的全部解，并用向量表示。',
+  '求矩阵 A = [[2, 1], [1, 2]] 的特征值和对应的特征向量。',
+  '判断矩阵 B = [[5, 1], [0, 2]] 能否对角化，并说明理由。',
+  '求矩阵 C = [[1, 2], [3, 4]] 的行列式。',
+  '把 f(x) = x 在 [−π, π] 上展开成傅里叶级数。',
+];
+
+export const DEMO_EXAM_ANALYSIS = [
+  { q: 1, point: '用高斯消元法逐步消去未知数，再回代求解', node_id: node(2), pages: pages('de410000-0000-4000-8000-000000000001', 5, 6, 8), why: '第 5–6 页有完整例题，第 8 页列出允许的三种行变换。答案：x = 3，y = 2，z = 1。' },
+  { q: 2, point: '消元后出现矛盾等式，说明方程组无解', node_id: node(3), pages: pages('de410000-0000-4000-8000-000000000001', 9), why: '第二个方程减去第一个的 2 倍，得到 0 = 1，所以无解。' },
+  { q: 3, point: '用自由变量作参数，写出无穷多解', node_id: node(4), pages: pages('de410000-0000-4000-8000-000000000001', 12, 13, 20), why: '取 z 为参数：(x, y, z) = (2, 1, 0) + z(−2, 1, 1)。' },
+  { q: 4, point: '由特征方程求特征值，再解方程求特征向量', node_id: node(93), pages: pages('de410000-0000-4000-8000-000000000017', 17, 19, 25), why: '特征值为 3 和 1，对应特征向量可取 (1, 1) 和 (1, −1)。' },
+  { q: 5, point: 'n 阶矩阵有 n 个不同特征值时，一定可以对角化', node_id: node(96), pages: pages('de410000-0000-4000-8000-000000000017', 23, 30), why: '上三角矩阵的特征值在对角线上：5 和 2。两个值不同，所以可以对角化。' },
+  { q: 6, point: '求 2×2 矩阵的行列式', node_id: node(71), pages: pages('de410000-0000-4000-8000-000000000013', 4, 13), why: '第 13 页给出公式 ad − bc。答案：1×4 − 2×3 = −2。' },
+  { q: 7, point: '傅里叶级数展开', node_id: null, pages: [], why: '这套课件没有讲傅里叶级数，所以没有匹配到课件页，需要另找资料。' },
+];
+
+const term = (word, zh, note, ...list) => ({ term: word, zh, note, pages: list });
+const DEMO_GLOSSARY = new Map([
+  [SYSTEMS, [
+    term('linear combination', '线性组合', '把各个量分别乘以系数，再加起来。', 3),
+    term('linear equation', '线性方程', '未知数只乘以常数再相加的方程，没有平方或相乘。', 4),
+    term('row operation', '行变换', '对方程进行交换、乘以非零数或相加，用来化简方程组。', 5, 6),
+    term('Gauss’s Method', '高斯消元法', '逐步消去未知数，把方程组变得容易求解。', 2, 8),
+    term('elementary reduction operations', '初等行变换', '三种不会改变方程组解集的操作。', 8),
+    term('inconsistency', '矛盾', '例如推出 0 = −1，说明方程组无解。', 9),
+    term('infinitely many solutions', '无穷多解', '满足方程组的解有无数个。', 10, 12),
+    term('free variable', '自由变量', '阶梯形方程组中不是首变量的变量，可以用作参数。', 13, 14),
+    term('parameter', '参数', '用来描述一组解的变量。', 13),
+    term('matrix', '矩阵', '按行和列排成的矩形数表。', 16),
+    term('entry', '元素', '矩阵中的每一个数。', 16),
+    term('column vector', '列向量', '只有一列的矩阵。', 16),
+    term('augmented matrix', '增广矩阵', '把系数和等号右边的数写在一起的矩阵。', 19, 21),
+    term('scalar multiplication', '数乘', '用一个数乘以向量的每个分量。', 18),
+    term('particular solution', '特解', '满足原方程组的其中一个解。', 23, 26, 28),
+    term('homogeneous', '齐次的', '等号右边的常数全部为零。', 24),
+    term('solution set', '解集', '方程组所有解组成的集合。', 25, 28, 29),
+    term('nonsingular matrix', '非奇异矩阵', '对应的齐次方程组只有唯一解的方阵。', 30),
+  ]],
+  [SIMILARITY, [
+    term('similar matrices', '相似矩阵', '满足 T̂ = PTP⁻¹ 的两个矩阵，其中 P 可逆。', 4),
+    term('basis', '基', '能唯一表示空间中每个向量的一组向量。', 4, 5),
+    term('transformation', '变换', '把一个空间中的向量变到同一空间的线性映射。', 3, 10),
+    term('equivalence relation', '等价关系', '满足自反、对称和传递三条性质的关系。', 8),
+    term('diagonalizable', '可对角化', '矩阵能通过相似变换变成对角矩阵。', 10, 11, 12),
+    term('diagonal matrix', '对角矩阵', '主对角线以外的元素全部为零的方阵。', 10, 13, 15),
+    term('eigenvalue', '特征值', '变换后特征向量被缩放的倍数。', 17),
+    term('eigenvector', '特征向量', '变换后仍是原向量倍数的非零向量。', 17, 19),
+    term('rescale', '缩放', '把向量乘以一个数。', 18),
+    term('upper triangular matrix', '上三角矩阵', '主对角线下方全是零，特征值就在对角线上。', 23),
+    term('characteristic polynomial', '特征多项式', '行列式 |T − xI|，它的根就是特征值。', 25),
+    term('characteristic equation', '特征方程', '令特征多项式等于零：|T − xI| = 0。', 25),
+    term('eigenspace', '特征空间', '同一特征值的所有特征向量，再加上零向量。', 26, 27),
+    term('linearly independent', '线性无关', '任何一个向量都不能由其余向量组合得到。', 28),
+    term('distinct eigenvalues', '互不相同的特征值', '没有重复的特征值；数量等于阶数时可对角化。', 28, 30),
+    term('line through the origin', '过原点的直线', '一个非零向量的所有倍数形成的直线。', 32, 34),
+    term('dilation', '伸缩', '向量长度按一定倍数变化。', 35, 36, 38),
+    term('rotation angle', '旋转角', '向量变换前后方向相差的角度。', 37, 40, 42),
+  ]],
+  ['de410000-0000-4000-8000-000000000002', [
+    term('vector', '向量', '既有大小又有方向的量。', 4),
+    term('length', '长度', '各分量平方和的平方根。', 11),
+    term('dot product', '点积', '对应分量相乘再相加，结果是一个数。', 12),
+    term('Triangle Inequality', '三角不等式', '两个向量之和的长度，不超过它们的长度之和。', 13),
+    term('Cauchy-Schwarz Inequality', '柯西-施瓦茨不等式', '点积不超过两个向量长度的乘积。', 16),
+    term('angle', '夹角', '可以用点积和向量长度算出。', 17),
+    term('orthogonal', '正交', '向量互相垂直，也就是点积为零。', 19),
+  ]],
+  ['de410000-0000-4000-8000-000000000003', [
+    term('Gauss-Jordan reduction', '高斯-若尔当消元', '继续消去首元素上方的数，直接读出解。', 2, 7),
+    term('reversible', '可逆的', '每一步行变换都能还原。', 8),
+    term('row equivalent', '行等价', '可以通过行变换互相得到的矩阵。', 10),
+    term('linear combination', '线性组合', '各个量乘以系数后相加。', 13, 14),
+    term('reduced echelon form', '简化阶梯形', '每个矩阵行变换后得到的唯一最简形式。', 17),
+  ]],
+  ['de410000-0000-4000-8000-000000000004', [
+    term('vector space', '向量空间', '能做加法和数乘，并满足十条规则的集合。', 3),
+    term('closure', '封闭性', '运算结果仍在原来的集合里。', 7),
+    term('additive inverse', '加法逆元', '与原向量相加得到零向量。', 10),
+    term('subspace', '子空间', '本身也是向量空间的子集。', 24),
+    term('span', '张成的空间', '一组向量所有线性组合的集合。', 31, 34),
+    term('Parametrizing', '参数化', '用参数表示集合中的所有元素。', 50),
+  ]],
+  ['de410000-0000-4000-8000-000000000005', [
+    term('linearly independent', '线性无关', '没有一个向量能用其他向量表示。', 3, 4, 9, 10),
+    term('span', '张成的空间', '一组向量所有线性组合的集合。', 8, 10),
+    term('linearly dependent', '线性相关', '至少有一个向量能用其他向量表示。', 13),
+    term('subset', '子集', '线性无关集合的任何子集仍线性无关。', 14),
+  ]],
+  ['de410000-0000-4000-8000-000000000006', [
+    term('basis', '基', '线性无关，并且能张成整个空间的一组向量。', 3),
+    term('representation', '坐标表示', '向量在某组基下的系数。', 9),
+    term('finite-dimensional', '有限维的', '有一组由有限个向量组成的基。', 13),
+    term('dimension', '维数', '任意一组基中向量的个数。', 17),
+    term('row space', '行空间', '矩阵各行张成的空间。', 23),
+    term('column space', '列空间', '矩阵各列张成的空间。', 26),
+    term('transpose', '转置', '把矩阵的行和列互换。', 27),
+    term('row rank', '行秩', '行空间的维数，总是等于列秩。', 23, 30),
+    term('nonsingular', '非奇异的', 'n×n 矩阵的秩为 n。', 33),
+  ]],
+  ['de410000-0000-4000-8000-000000000007', [
+    term('isomorphism', '同构', '保持加法和数乘的一一对应映射。', 7),
+    term('one-to-one', '单射', '不同的输入得到不同的输出。', 7, 8),
+    term('onto', '满射', '目标空间的每个元素都能取到。', 7, 8),
+    term('automorphism', '自同构', '一个空间到自身的同构。', 17),
+    term('inverse', '逆映射', '同构的逆映射仍是同构。', 25),
+    term('dimension', '维数', '有限维空间维数相同时就同构。', 28),
+  ]],
+  ['de410000-0000-4000-8000-000000000008', [
+    term('homomorphism', '线性映射（同态）', '保持向量加法和数乘的映射。', 3, 9),
+    term('linear transformation', '线性变换', '一个空间到自身的线性映射。', 14),
+    term('range space', '值域', '线性映射所有输出组成的空间。', 21),
+    term('Many-to-one', '多对一', '不同的输入可能得到相同的输出。', 23),
+    term('null space', '零空间', '所有被映射到零向量的输入。', 33),
+    term('nullity', '零化度', '零空间的维数。', 37),
+    term('Dilate', '伸缩', '沿某个方向把向量变长或变短。', 48, 49, 50),
+    term('Skew', '错切', '让图形倾斜的变换。', 51, 52),
+    term('Projection', '投影', '把向量映射到较低维的空间。', 55),
+  ]],
+  ['de410000-0000-4000-8000-000000000009', [
+    term('basis', '基', '知道线性映射对基的作用，就能确定整个映射。', 3),
+    term('Matrix representation', '矩阵表示', '在选定的基下，用矩阵表示线性映射。', 7),
+    term('homomorphism', '线性映射（同态）', '保持加法和数乘的映射。', 19),
+    term('zero map', '零映射', '把所有向量都变成零向量。', 22),
+    term('rank', '秩', '矩阵的秩等于它所表示的映射的秩。', 23),
+    term('onto', '满射', '目标空间的每个元素都能取到。', 26, 28, 30),
+    term('nonsingular', '非奇异的', '既是单射又是满射的线性映射。', 28),
+  ]],
+  ['de410000-0000-4000-8000-000000000010', [
+    term('scalar multiple', '数乘', '把矩阵的每个元素乘以同一个数。', 8),
+    term('composition', '复合', '先后进行两个映射，对应矩阵相乘。', 11, 16, 20),
+    term('matrix-multiplicative product', '矩阵乘积', '用左边的行和右边的列求点积。', 14),
+    term('commutative', '可交换的', '交换顺序后结果不变；矩阵乘法通常不可交换。', 22, 23),
+    term('diagonal matrix', '对角矩阵', '主对角线以外的元素全部为零的方阵。', 29),
+    term('permutation matrix', '置换矩阵', '每行每列只有一个 1，其余都是 0。', 30),
+    term('elementary reduction matrices', '初等矩阵', '左乘它就相当于做一次行变换。', 31),
+    term('left inverse', '左逆', '从左边相乘得到单位矩阵。', 38),
+    term('invertible', '可逆的', '存在逆矩阵。', 41, 42),
+  ]],
+  ['de410000-0000-4000-8000-000000000011', [
+    term('basis', '基', '换一组基，向量的坐标也会改变。', 3),
+    term('Change of basis matrix', '换基矩阵', '把一组基下的坐标变成另一组基下的坐标。', 4),
+    term('nonsingular', '非奇异的', '只有非奇异矩阵才能用来换基。', 7, 8),
+    term('identity', '恒等映射', '把每个向量都映射到它自己。', 8),
+    term('matrix equivalent', '矩阵等价', '可以通过左右乘可逆矩阵互相得到。', 14, 15),
+    term('Canonical form', '标准形', '能代表同一类矩阵的简单形式。', 15, 19),
+    term('rank', '秩', '同样大小的矩阵，秩相同就等价。', 15, 20),
+  ]],
+  ['de410000-0000-4000-8000-000000000012', [
+    term('Project', '投影', '找到向量在一条直线上的垂直投影。', 3),
+    term('orthogonal projection', '正交投影', '原向量减去它的投影后，与直线垂直。', 5),
+    term('Mutually orthogonal', '两两正交', '任意两个不同的向量都互相垂直。', 8),
+    term('Gram-Schmidt Orthogonalization', '格拉姆-施密特正交化', '把一组基变成两两正交的基。', 7),
+    term('subspace', '子空间', '本身也是向量空间的子集。', 11),
+  ]],
+  ['de410000-0000-4000-8000-000000000013', [
+    term('nonsingular', '非奇异的', '可逆的方阵，行列式不为零。', 3, 4, 7),
+    term('determinant', '行列式', '满足几条行变换规则，由方阵算出的一个数。', 6, 7, 10, 11, 13),
+    term('multilinear', '多重线性的', '固定其他行时，对每一行都是线性的。', 19),
+    term('permutation matrices', '置换矩阵', '每行每列只有一个 1，其余都是 0。', 27),
+    term('permutation expansion', '排列展开', '把所有排列对应的项加起来求行列式。', 29),
+    term('inversion', '逆序', '排列中较大的数排在较小的数前面。', 34),
+    term('signum', '符号函数', '逆序数为偶数时是 1，为奇数时是 −1。', 38),
+    term('transpose', '转置', '矩阵转置后，行列式不变。', 32, 48),
+  ]],
+  ['de410000-0000-4000-8000-000000000014', [
+    term('parallelogram', '平行四边形', '两个向量形成的图形，面积可以用行列式求出。', 3, 20),
+    term('box', '平行体', '由一组向量形成的图形。', 3, 4, 17),
+    term('Orientation', '方向', '行列式的正负表示方向。', 8, 9),
+    term('multiplicative', '可乘的', '乘积的行列式等于行列式的乘积。', 12),
+    term('invertible', '可逆的', '有逆矩阵，行列式不为零。', 16),
+    term('volume', '体积', '等于行列式的绝对值。', 17),
+    term('Cramer’s Rule', '克拉默法则', '用行列式解线性方程组。', 18, 22, 24),
+  ]],
+  ['de410000-0000-4000-8000-000000000015', [
+    term('permutation expansion', '排列展开', '把所有排列对应的项加起来。', 3),
+    term('Minor', '余子式', '删掉一行一列后得到的矩阵。', 6),
+    term('Laplace’s formula', '拉普拉斯公式', '按某一行或某一列展开行列式。', 7),
+    term('Adjoint', '伴随矩阵', '由代数余子式组成，可以用来求逆矩阵。', 8),
+    term('inverse', '逆矩阵', '可以用伴随矩阵除以行列式求得。', 10),
+  ]],
+  ['de410000-0000-4000-8000-000000000016', [
+    term('Scalars', '标量', '从这一章起，标量可以是复数。', 3),
+    term('Division Theorem', '带余除法定理', '多项式相除后，可以写成商和余式。', 5),
+    term('quotient', '商', '多项式除法的结果。', 6),
+    term('irreducible', '不可约的', '不能再分解成次数更低的多项式。', 7),
+    term('complex numbers', '复数', '形如 a + bi 的数。', 8),
+    term('complex number', '复数', '形如 a + bi 的数。', 10),
+  ]],
+  [EXAM, [
+    term('solution set', '解集', '方程组所有解组成的集合。', 1),
+    term('linear map', '线性映射', '保持向量加法和数乘的映射。', 2),
+    term('characteristic equation', '特征方程', '用来求特征值的方程。', 2, 3),
+    term('undefined', '无定义', '例如矩阵大小不匹配时，不能相乘。', 3),
+    term('determinant', '行列式', '由方阵算出的一个数；不为零时矩阵可逆。', 4),
+    term('one-to-one', '单射', '不同的输入一定得到不同的输出。', 5),
+    term('onto', '满射', '目标集合中的每个元素都能取到。', 5),
+    term('inverse', '逆矩阵', '与原矩阵相乘得到单位矩阵。', 7),
+  ]],
+  [demoPaperMaterial.id, demoPaperCard.terms.map((t) => term(t.en, t.zh, t.note || t.zh, t.page_no))],
+]);
+
+// 返回 null 表示不是示例素材，照常走模型；示例素材没有收录的页返回空数组，也不调用模型。
+export function demoGlossaryOf(materialId) {
+  return DEMO_GLOSSARY.get(materialId) ?? null;
+}

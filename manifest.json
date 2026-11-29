@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Eliac · 陪你一页页读懂课件",
+  "short_name": "Eliac",
+  "version": "1.0.0",
+  "description": "导入课件、考题和论文，自动整理导图和考点，逐页提问。使用你自己的 AI API 和模型，数据存在本机。",
+  "minimum_chrome_version": "120",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "打开 Eliac" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["storage", "unlimitedStorage"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*"
+  }
+}

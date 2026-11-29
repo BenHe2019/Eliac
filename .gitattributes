@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.woff2 binary
+*.bcmap binary
+*.pfb binary
+*.ttf binary
+app/vendor/** -text linguist-vendored
